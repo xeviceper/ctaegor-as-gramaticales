@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actividad: Clasificador Gramatical</title>
+    <!-- Importamos Tailwind CSS para un diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Usamos la fuente "Inter", que es limpia y moderna */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Pequeña animación para la aparición de la palabra */
+        .palabra-entrada {
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Tarjeta principal de la actividad -->
+    <div class="bg-white w-full max-w-2xl shadow-2xl rounded-2xl p-6 md:p-10">
+
+        <header class="text-center mb-6">
+            <h1 class="text-3xl md:text-4xl font-bold text-indigo-700">Clasificador de Palabras</h1>
+            <p class="text-lg text-gray-600 mt-2">¡Pon a prueba tus conocimientos de gramática!</p>
+        </header>
+
+        <!-- Marcador -->
+        <div class="bg-indigo-50 p-4 rounded-lg text-center mb-6 flex justify-around">
+            <div>
+                <span class="block text-sm font-medium text-gray-500">ACIERTOS</span>
+                <span id="aciertos" class="text-3xl font-bold text-green-600">0</span>
+            </div>
+            <div>
+                <span class="block text-sm font-medium text-gray-500">INTENTOS</span>
+                <span id="intentos" class="text-3xl font-bold text-gray-700">0</span>
+            </div>
+        </div>
+
+        <!-- Contenedor de la palabra a clasificar -->
+        <div class="mb-6 min-h-[120px] flex items-center justify-center">
+            <div id="palabra-container" class="bg-yellow-100 border-l-4 border-yellow-400 p-6 rounded-lg w-full">
+                <p class="text-center text-4xl md:text-5xl font-extrabold text-yellow-900" id="palabra-display">
+                    Palabra
+                </p>
+            </div>
+        </div>
+
+        <!-- Botones de categorías gramaticales -->
+        <div id="botones-categoria" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <!-- Los botones se generan dinámicamente, pero aquí hay ejemplos de cómo serían -->
+            <button data-categoria="Sustantivo" class="categoria-btn bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-200 ease-in-out transform hover:scale-105">
+                Sustantivo
+            </button>
+            <button data-categoria="Verbo" class="categoria-btn bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-200 ease-in-out transform hover:scale-105">
+                Verbo
+            </button>
+            <button data-categoria="Adjetivo" class="categoria-btn bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-200 ease-in-out transform hover:scale-105">
+                Adjetivo
+            </button>
+            <button data-categoria="Adverbio" class="categoria-btn bg-purple-500 hover:bg-purple-600 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-200 ease-in-out transform hover:scale-105">
+                Adverbio
+            </button>
+            <button data-categoria="Determinante" class="categoria-btn bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-200 ease-in-out transform hover:scale-105">
+                Determinante
+            </button>
+            <button data-categoria="Pronombre" class="categoria-btn bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-200 ease-in-out transform hover:scale-105">
+                Pronombre
+            </button>
+            <button data-categoria="Preposición" class="categoria-btn bg-cyan-500 hover:bg-cyan-600 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-200 ease-in-out transform hover:scale-105">
+                Preposición
+            </button>
+            <button data-categoria="Conjunción" class="categoria-btn bg-gray-600 hover:bg-gray-700 text-white font-semibold py-3 px-4 rounded-lg shadow transition-all duration-200 ease-in-out transform hover:scale-105">
+                Conjunción
+            </button>
+        </div>
+
+        <!-- Área de Feedback (Correcto/Incorrecto) -->
+        <div id="feedback" class="mt-6 h-12 text-center text-xl font-bold">
+            <!-- El feedback aparecerá aquí -->
+        </div>
+
+        <!-- Botones de control -->
+        <div class="mt-4 flex flex-col sm:flex-row justify-between gap-3">
+            <button id="restart-btn" class="w-full sm:w-auto bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 px-6 rounded-lg transition-all duration-200">
+                Reiniciar Juego
+            </button>
+            <button id="next-word-btn" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition-all duration-200 hidden">
+                Siguiente Palabra
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. BASE DE DATOS DE PALABRAS ---
+        // Aquí puedes añadir tantas palabras como quieras.
+        // Cuantas más haya, menos se repetirán.
+        const wordList = [
+            { palabra: 'Casa', categoria: 'Sustantivo' },
+            { palabra: 'Mesa', categoria: 'Sustantivo' },
+            { palabra: 'Andalucía', categoria: 'Sustantivo' },
+            { palabra: 'Libro', categoria: 'Sustantivo' },
+            { palabra: 'Maestro', categoria: 'Sustantivo' },
+            { palabra: 'Esperanza', categoria: 'Sustantivo' },
+            { palabra: 'Correr', categoria: 'Verbo' },
+            { palabra: 'Aprender', categoria: 'Verbo' },
+            { palabra: 'Ser', categoria: 'Verbo' },
+            { palabra: 'Escribía', categoria: 'Verbo' },
+            { palabra: 'Hemos ido', categoria: 'Verbo' },
+            { palabra: 'Estudiar', categoria: 'Verbo' },
+            { palabra: 'Grande', categoria: 'Adjetivo' },
+            { palabra: 'Feliz', categoria: 'Adjetivo' },
+            { palabra: 'Verde', categoria: 'Adjetivo' },
+            { palabra: 'Rápido', categoria: 'Adjetivo' }, // También puede ser adverbio, ¡buen punto de debate!
+            { palabra: 'Adulto', categoria: 'Adjetivo' },
+            { palabra: 'Importante', categoria: 'Adjetivo' },
+            { palabra: 'Bien', categoria: 'Adverbio' },
+            { palabra: 'Mal', categoria: 'Adverbio' },
+            { palabra: 'Aquí', categoria: 'Adverbio' },
+            { palabra: 'Hoy', categoria: 'Adverbio' },
+            { palabra: 'Muy', categoria: 'Adverbio' },
+            { palabra: 'Siempre', categoria: 'Adverbio' },
+            { palabra: 'El', categoria: 'Determinante' },
+            { palabra: 'La', categoria: 'Determinante' },
+            { palabra: 'Unos', categoria: 'Determinante' },
+            { palabra: 'Este', categoria: 'Determinante' }, // También pronombre demostrativo
+            { palabra: 'Mi', categoria: 'Determinante' },
+            { palabra: 'Algún', categoria: 'Determinante' },
+            { palabra: 'Yo', categoria: 'Pronombre' },
+            { palabra: 'Tú', categoria: 'Pronombre' },
+            { palabra: 'Se', categoria: 'Pronombre' },
+            { palabra: 'Nosotros', categoria: 'Pronombre' },
+            { palabra: 'Que', categoria: 'Pronombre' }, // También conjunción
+            { palabra: 'Me', categoria: 'Pronombre' },
+            { palabra: 'A', categoria: 'Preposición' },
+            { palabra: 'De', categoria: 'Preposición' },
+            { palabra: 'En', categoria: 'Preposición' },
+            { palabra: 'Con', categoria: 'Preposición' },
+            { palabra: 'Para', categoria: 'Preposición' },
+            { palabra: 'Sobre', categoria: 'Preposición' },
+            { palabra: 'Y', categoria: 'Conjunción' },
+            { palabra: 'O', categoria: 'Conjunción' },
+            { palabra: 'Pero', categoria: 'Conjunción' },
+            { palabra: 'Porque', categoria: 'Conjunción' },
+            { palabra: 'Aunque', categoria: 'Conjunción' },
+            { palabra: 'Si', categoria: 'Conjunción' }
+        ];
+
+        // --- 2. VARIABLES DEL JUEGO ---
+        let aciertos = 0;
+        let intentos = 0;
+        let currentWord = {};
+        let usedIndices = new Set(); // Para no repetir palabras
+
+        // --- 3. REFERENCIAS A ELEMENTOS DEL DOM ---
+        const palabraDisplay = document.getElementById('palabra-display');
+        const palabraContainer = document.getElementById('palabra-container');
+        const botonesCategoria = document.querySelectorAll('.categoria-btn');
+        const feedbackElement = document.getElementById('feedback');
+        const aciertosDisplay = document.getElementById('aciertos');
+        const intentosDisplay = document.getElementById('intentos');
+        const nextWordBtn = document.getElementById('next-word-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        // --- 4. FUNCIONES DEL JUEGO ---
+
+        /**
+         * Inicia o reinicia el juego
+         */
+        function startGame() {
+            aciertos = 0;
+            intentos = 0;
+            usedIndices.clear();
+            updateScore();
+            nextWord();
+        }
+
+        /**
+         * Muestra la siguiente palabra
+         */
+        function nextWord() {
+            // Si ya se usaron todas las palabras, reiniciar
+            if (usedIndices.size === wordList.length) {
+                feedbackElement.textContent = '¡Completaste todas las palabras! Reiniciando...';
+                feedbackElement.className = 'mt-6 h-12 text-center text-xl font-bold text-indigo-600';
+                setTimeout(startGame, 2000); // Espera 2 seg y reinicia
+                return;
+            }
+
+            // Encontrar un índice aleatorio que no se haya usado
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * wordList.length);
+            } while (usedIndices.has(randomIndex));
+
+            usedIndices.add(randomIndex);
+            currentWord = wordList[randomIndex];
+
+            // Mostrar la palabra
+            palabraDisplay.textContent = currentWord.palabra;
+            palabraContainer.classList.remove('palabra-entrada'); // Quita la clase para re-animar
+            void palabraContainer.offsetWidth; // Truco para forzar el repintado
+            palabraContainer.classList.add('palabra-entrada'); // Añade la clase de animación
+
+            // Resetear estado de la UI
+            feedbackElement.textContent = '';
+            nextWordBtn.classList.add('hidden');
+            habilitarBotones(true);
+        }
+
+        /**
+         * Comprueba la respuesta del usuario
+         */
+        function checkAnswer(chosenCategory) {
+            intentos++;
+            habilitarBotones(false); // Deshabilitar botones tras la respuesta
+
+            const correctAnswer = currentWord.categoria;
+
+            if (chosenCategory === correctAnswer) {
+                // Respuesta correcta
+                aciertos++;
+                feedbackElement.textContent = '¡Correcto!';
+                feedbackElement.className = 'mt-6 h-12 text-center text-xl font-bold text-green-600';
+            } else {
+                // Respuesta incorrecta
+                feedbackElement.textContent = `Incorrecto. La respuesta era: ${correctAnswer}`;
+                feedbackElement.className = 'mt-6 h-12 text-center text-xl font-bold text-red-600';
+            }
+
+            updateScore();
+            nextWordBtn.classList.remove('hidden'); // Mostrar botón "Siguiente"
+        }
+
+        /**
+         * Habilita o deshabilita los botones de categoría
+         */
+        function habilitarBotones(habilitar) {
+            botonesCategoria.forEach(btn => {
+                btn.disabled = !habilitar;
+                btn.classList.toggle('opacity-50', !habilitar);
+                btn.classList.toggle('cursor-not-allowed', !habilitar);
+            });
+        }
+
+        /**
+         * Actualiza el marcador
+         */
+        function updateScore() {
+            aciertosDisplay.textContent = aciertos;
+            intentosDisplay.textContent = intentos;
+        }
+
+        // --- 5. EVENT LISTENERS ---
+
+        // Iniciar el juego cuando se cargue la página
+        document.addEventListener('DOMContentLoaded', startGame);
+
+        // Añadir listeners a los botones de categoría
+        botonesCategoria.forEach(btn => {
+            btn.addEventListener('click', () => {
+                checkAnswer(btn.dataset.categoria);
+            });
+        });
+
+        // Listener para el botón "Siguiente Palabra"
+        nextWordBtn.addEventListener('click', nextWord);
+
+        // Listener para el botón "Reiniciar Juego"
+        restartBtn.addEventListener('click', startGame);
+
+    </script>
+</body>
+</html>
